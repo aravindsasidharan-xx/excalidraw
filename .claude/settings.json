@@ -9,7 +9,8 @@
       "Bash(pnpm test:code)",
       "Bash(pnpm test:other)",
       "Bash(pnpm test:all)",
-      "Bash(pnpm fix)"
+      "Bash(pnpm fix)",
+      "Skill(adversarial-review)"
     ],
     "ask": [
       "Bash(git push *)",
