@@ -171,6 +171,30 @@ describe("command palette", () => {
     expect(getCommandNames()).not.toContain(zoomToFitEnlarge);
   });
 
+  it("lists 'Select same type' only when something is selected", async () => {
+    await render(
+      <Excalidraw>
+        <CommandPalette />
+      </Excalidraw>,
+    );
+    const rectangle = API.createElement({ type: "rectangle" });
+    API.setElements([rectangle]);
+
+    await openCommandPalette();
+    await waitFor(() => expect(getCommandNames()).toContain("Dark mode"));
+    // already true today: guards against it showing up without a selection
+    expect(getCommandNames()).not.toContain("Select same type");
+
+    act(() => {
+      API.setAppState({ openDialog: null });
+    });
+    API.setSelectedElements([rectangle]);
+    await openCommandPalette();
+    await waitFor(() =>
+      expect(getCommandNames()).toContain("Select same type"),
+    );
+  });
+
   it("lists distribute only for 3+ elements without frames", async () => {
     await render(
       <Excalidraw>

@@ -370,6 +370,7 @@ function CommandPaletteInner({
         actionManager.actions.distributeVertically,
         actionManager.actions.addToLibrary,
         actionManager.actions.selectAllElementsInFrame,
+        actionManager.actions.selectSameType,
         actionManager.actions.removeAllElementsFromFrame,
         actionManager.actions.wrapTextInContainer,
         actionManager.actions.bindText,
