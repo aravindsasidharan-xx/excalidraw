@@ -2030,3 +2030,20 @@ describe("deselecting", () => {
     expect(h.state.selectedGroupIds).toEqual({});
   });
 });
+
+describe("select same type shortcut", () => {
+  it("CtrlOrCmd+Shift+A selects the elements of the same type", async () => {
+    await render(<Excalidraw handleKeyboardGlobally={true} />);
+    const rect1 = API.createElement({ type: "rectangle", id: "rect1" });
+    const rect2 = API.createElement({ type: "rectangle", id: "rect2", x: 200 });
+    const ellipse = API.createElement({ type: "ellipse", id: "ellipse" });
+    API.setElements([rect1, rect2, ellipse]);
+    API.setSelectedElements([rect1]);
+
+    Keyboard.withModifierKeys({ ctrl: true, shift: true }, () => {
+      Keyboard.keyPress("A");
+    });
+
+    assertSelectedElements(rect1, rect2);
+  });
+});
