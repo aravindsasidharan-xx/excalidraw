@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
 ## Project Structure
 
 Excalidraw is a **monorepo** with a clear separation between the core library and the application:
@@ -9,27 +13,38 @@ Excalidraw is a **monorepo** with a clear separation between the core library an
 - **`packages/`** - Core packages: `@excalidraw/common`, `@excalidraw/element`, `@excalidraw/history`, `@excalidraw/math`, `@excalidraw/utils`
 - **`examples/`** - Integration examples (NextJS, browser script)
 
-## Development Workflow
+Work in `packages/*` for editor features, in `excalidraw-app/` for app-only features (collab, share links, Sentry).
 
-1. **Package Development**: Work in `packages/*` for editor features
-2. **App Development**: Work in `excalidraw-app/` for app-specific features
-3. **Testing**: Always run `pnpm test:update` before committing
-4. **Type Safety**: Use `pnpm test:typecheck` to verify TypeScript
+## Commands
 
-## Development Commands
+Requires Node >=22.13 and pnpm (version pinned via `packageManager`). Run from the repo root.
 
 ```bash
-pnpm test:typecheck  # TypeScript type checking
-pnpm test:update     # Run all tests (with snapshot updates)
-pnpm fix             # Auto-fix formatting and linting issues
+pnpm start                              # dev server (runs `pnpm install` first, then Vite)
+pnpm test:app --watch=false             # all tests, once (plain `pnpm test` / `test:app` is watch mode)
+pnpm test:app <path> --watch=false      # one file; add -t "name" to filter by test name
+pnpm test:update                        # all tests once, updating snapshots
+pnpm test:typecheck                     # tsc
+pnpm test:code                          # eslint, zero warnings allowed
+pnpm fix                                # prettier --write + eslint --fix
+pnpm test:all                           # typecheck + eslint + prettier + tests (CI equivalent)
+pnpm build:packages                     # build library packages (ordered; see root package.json)
 ```
 
-## Architecture Notes
+## Before calling a change done
 
-### Package System
+1. `pnpm test:typecheck`
+2. `pnpm fix`, then `pnpm test:code` and `pnpm test:other` (prettier check) must be clean
+3. `pnpm test:update` and review any snapshot diffs: only expected ones should change
+4. For UI changes, run `pnpm start` and exercise the feature in the browser; passing tests alone don't prove it works
 
-- Uses pnpm workspaces for monorepo management
-- Internal packages depend on each other via `workspace:*` and resolve to their sources through the `excalidraw-source` export condition (enabled in tsconfig, Vite, Vitest and the esbuild scripts); `publishConfig.exports` holds the published dist exports
-- A package can't import itself by name: use relative imports inside a package
-- Build system uses esbuild for packages, Vite for the app
-- TypeScript throughout with strict configuration
+## Architecture and gotchas
+
+- Internal packages resolve to their **sources** through the `excalidraw-source` export condition (tsconfig, Vite, Vitest, esbuild scripts), so no build is needed for dev/tests. `publishConfig.exports` holds the dist exports.
+- A package can't import itself by name: use relative imports inside a package.
+- `packages/excalidraw/components/App.tsx` is the central class component (`AppState`), extended by many `App.*.ts` files. User operations are `actions/action*.ts(x)`, shared by shortcuts, menus, command palette and API.
+- Rendering is layered under `renderer/`: `staticScene.ts` (elements), `interactiveScene.ts` (selection, handles, collaborators), `staticSvgScene.ts` (SVG export).
+- Element model, `Scene`, binding, arrows, frames, text live in `packages/element`; undo/redo and change tracking in `packages/history` (`store.ts`, delta-based). Mutate elements via `mutateElement`/`scene.mutateElement`, never by assigning fields, so versions and the store stay consistent.
+- Math code uses the `Point` type from `packages/math/src/types.ts`, not `{ x, y }`.
+- Import/export/restore/collab reconcile: `packages/excalidraw/data/`. Add UI strings to `locales/en.json` only; other locales are Crowdin-managed (see AGENTS.md).
+- Tests: Vitest + jsdom; editor tests in `packages/excalidraw/tests/` with helpers in `tests/helpers/` (`ui.ts`, `api.ts`). Snapshots are committed.
