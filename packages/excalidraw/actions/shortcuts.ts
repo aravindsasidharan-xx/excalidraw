@@ -19,6 +19,7 @@ export type ShortcutName =
       | "copyStyles"
       | "pasteStyles"
       | "selectAll"
+      | "selectSameType"
       | "deleteSelectedElements"
       | "duplicateSelection"
       | "sendBackward"
@@ -73,6 +74,7 @@ const shortcutMap: Record<ShortcutName, string[]> = {
   copyStyles: [getShortcutKey("CtrlOrCmd+Alt+C")],
   pasteStyles: [getShortcutKey("CtrlOrCmd+Alt+V")],
   selectAll: [getShortcutKey("CtrlOrCmd+A")],
+  selectSameType: [getShortcutKey("CtrlOrCmd+Shift+A")],
   deleteSelectedElements: [getShortcutKey("Delete")],
   duplicateSelection: [
     getShortcutKey("CtrlOrCmd+D"),
