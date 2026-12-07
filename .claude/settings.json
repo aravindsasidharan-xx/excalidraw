@@ -18,13 +18,19 @@
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
-      "Read(~/.ssh/**)"
+      "Read(~/.ssh/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/settings*.json)",
+      "Write(/.claude/hooks/**)",
+      "Edit(~/.claude/settings*.json)",
+      "Write(~/.claude/settings*.json)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Bash",
+        "matcher": "Read|Bash|Grep|Glob|Edit|Write|NotebookEdit|mcp__.*",
         "hooks": [
           {
             "type": "command",
