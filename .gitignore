@@ -24,4 +24,6 @@ coverage
 dev-dist
 html
 meta*.json
-.claude
+.claude/settings.local.json
+.env
+.claude/hooks/hooks.log

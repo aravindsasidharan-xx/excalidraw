@@ -131,6 +131,7 @@ export type ActionName =
   | "toggleElementLock"
   | "toggleLinearEditor"
   | "selectAllElementsInFrame"
+  | "selectSameType"
   | "removeAllElementsFromFrame"
   | "updateFrameRendering"
   | "createContainerFromText"

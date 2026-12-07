@@ -2,7 +2,7 @@ import clsx from "clsx";
 import throttle from "lodash.throttle";
 import React from "react";
 import { flushSync } from "react-dom";
-import rough from "roughjs/bin/rough";
+import { rough } from "@excalidraw/sloppy";
 import { nanoid } from "nanoid";
 
 import { clamp, pointFrom, pointDistance } from "@excalidraw/math";
@@ -249,6 +249,8 @@ import type {
 
 import type { Mutable, ValueOf } from "@excalidraw/common/utility-types";
 
+import type { RoughCanvas } from "@excalidraw/sloppy";
+
 import {
   actionAddToLibrary,
   actionBringForward,
@@ -267,6 +269,7 @@ import {
   actionGroup,
   actionPasteStyles,
   actionSelectAll,
+  actionSelectSameType,
   actionSendBackward,
   actionSendToBack,
   actionToggleGridMode,
@@ -300,7 +303,11 @@ import { ActionManager } from "../actions/manager";
 import { actions } from "../actions/register";
 import { getShortcutFromShortcutName } from "../actions/shortcuts";
 import { trackEvent } from "../analytics";
-import { getDefaultAppState, isEraserActive } from "../appState";
+import {
+  getDefaultAppState,
+  getDefaultExportScale,
+  isEraserActive,
+} from "../appState";
 import {
   copyTextToSystemClipboard,
   parseDataTransferEvent,
@@ -482,7 +489,6 @@ import type {
   UIConfig,
   UIControl,
 } from "../types";
-import type { RoughCanvas } from "roughjs/bin/canvas";
 import type { Action, ActionResult } from "../actions/types";
 
 const isUIConfig = (ui: AppProps["ui"]): ui is UIConfig =>
@@ -779,7 +785,7 @@ class App extends React.Component<AppProps, AppState> {
 
   constructor(props: AppProps) {
     super(props);
-    const defaultAppState = getDefaultAppState();
+    const defaultAppState = getDefaultAppState(this.ownerWindow);
     const {
       viewModeEnabled = false,
       zenModeEnabled = false,
@@ -3522,7 +3528,7 @@ class App extends React.Component<AppProps, AppState> {
       this.elementRenderOffsets = new Map();
       this.scene.replaceAllElements([]);
       this.setState((state) => ({
-        ...getDefaultAppState(),
+        ...getDefaultAppState(this.ownerWindow),
         isLoading: opts?.resetLoadingState ? false : state.isLoading,
         theme: this.state.theme,
       }));
@@ -3589,6 +3595,11 @@ class App extends React.Component<AppProps, AppState> {
       deleteInvisibleElements: true,
     });
     let restoredAppState = restoreAppState(initialData?.appState, null);
+    if (initialData?.appState?.exportScale == null) {
+      // the default follows the editor's window (e.g. a pop-out on another
+      // display), which `restoreAppState` doesn't know about
+      restoredAppState.exportScale = getDefaultExportScale(this.ownerWindow);
+    }
     const activeTool = restoredAppState.activeTool;
 
     if (!restoredAppState.preferredSelectionTool.initialized) {
@@ -3768,6 +3779,17 @@ class App extends React.Component<AppProps, AppState> {
 
     this.excalidrawContainerValue.container =
       this.excalidrawContainerRef.current;
+
+    // The constructor couldn't measure the container (it wasn't mounted
+    // yet), so the first render used the default editor interface (desktop,
+    // full UI). Correct it before the first paint — otherwise e.g. a
+    // tablet-sized editor paints the full toolbar, and switches to the
+    // compact one on some later render. (Skipped where the container has no
+    // layout, e.g. when hidden, or in jsdom.)
+    if (this.excalidrawContainerRef.current?.offsetWidth) {
+      this.refreshEditorInterface();
+      this.setState({});
+    }
 
     if (isTestEnv() || isDevEnv()) {
       const setState = this.setState.bind(this);
@@ -11270,6 +11292,7 @@ class App extends React.Component<AppProps, AppState> {
       actionSelectAllElementsInFrame,
       actionRemoveAllElementsFromFrame,
       actionWrapSelectionInFrame,
+      actionSelectSameType,
       CONTEXT_MENU_SEPARATOR,
       actionToggleCropEditor,
       CONTEXT_MENU_SEPARATOR,

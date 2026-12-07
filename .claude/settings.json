@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm start)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test:app *)",
+      "Bash(pnpm test:update)",
+      "Bash(pnpm test:typecheck)",
+      "Bash(pnpm test:code)",
+      "Bash(pnpm test:other)",
+      "Bash(pnpm test:all)",
+      "Bash(pnpm fix)",
+      "Skill(adversarial-review)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr create *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.ssh/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/settings*.json)",
+      "Write(/.claude/hooks/**)",
+      "Edit(~/.claude/settings*.json)",
+      "Write(~/.claude/settings*.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Bash|Grep|Glob|Edit|Write|NotebookEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-secrets.mjs\" || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}
