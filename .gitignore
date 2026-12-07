@@ -25,3 +25,5 @@ dev-dist
 html
 meta*.json
 .claude/settings.local.json
+.env
+.claude/hooks/hooks.log
